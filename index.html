@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CoreEngine Fit</title>
+    <style>
+        :root {
+            --bg-base: #09090b;
+            --bg-surface: #18181b;
+            --bg-card: #27272a;
+            --border-muted: #3f3f46;
+            --text-primary: #f4f4f5;
+            --text-muted: #a1a1aa;
+            --accent-burn: #22c55e;
+            --accent-protein: #3b82f6;
+            --accent-carbs: #eab308;
+            --accent-fat: #ec4899;
+            --accent-primary: #a855f7;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 80px;
+        }
+
+        header {
+            background-color: var(--bg-surface);
+            padding: 1.25rem;
+            border-bottom: 1px solid var(--border-muted);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .header-container {
+            max-width: 600px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: -0.05em;
+        }
+
+        .logo span {
+            color: var(--accent-primary);
+        }
+
+        main {
+            flex: 1;
+            max-width: 600px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+
+        .view-panel {
+            display: none;
+        }
+
+        .view-panel.active {
+            display: block;
+        }
+
+        .card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-muted);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .card-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .net-cal-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .cal-huge {
+            font-size: 3rem;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .cal-sub {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .mini-stat-row {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            border-left: 1px solid var(--border-muted);
+            padding-left: 1rem;
+        }
+
+        .mini-stat-val {
+            font-size: 1.125rem;
+            font-weight: 700;
+        }
+
+        .macro-compound-bar {
+            height: 12px;
+            background-color: var(--bg-card);
+            border-radius: 6px;
+            display: flex;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .macro-segment {
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+
+        .macro-segment.protein { background-color: var(--accent-protein); }
+        .macro-segment.carbs { background-color: var(--accent-carbs); }
+        .macro-segment.fat { background-color: var(--accent-fat); }
+
+        .macro-legend {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+        }
+
+        .legend-item {
+            display: flex;
+            flex-direction: column;
+            font-size: 0.75rem;
+        }
+
+        .legend-label {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            color: var(--text-muted);
+            margin-bottom: 0.15rem;
+        }
+
+        .legend-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        input, select {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-muted);
+            color: var(--text-primary);
+            padding: 0.75rem 1rem;
+            border-radius: var(--radius-md);
+            font-size: 1rem;
+            outline: none;
+            width: 100%;
+        }
+
+        input:focus {
+            border-color: var(--accent-primary);
+        }
+
+        .row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+        }
+
+        .btn {
+            background-color: var(--text-primary);
+            color: var(--bg-base);
+            border: none;
+            padding: 0.85rem 1.2rem;
+            border-radius: var(--radius-md);
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            width: 100%;
+        }
+
+        .btn:active {
+            transform: scale(0.99);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid var(--border-muted);
+            color: var(--text-primary);
+        }
+
+        .btn-accent {
+            background-color: var(--accent-primary);
+            color: #ffffff;
+        }
+
+        .btn[disabled] {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid transparent;
+            border-top-color: currentColor;
+            border-radius: 50%;
+            display: none;
+            animation: spin 0.6s linear infinite;
+        }
+
+        .btn.loading .spinner {
+            display: block;
+        }
+        .btn.loading .btn-text {
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .ledger-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .ledger-item {
+            background-color: var(--bg-card);
+            border-radius: var(--radius-md);
+            padding: 0.75rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .ledger-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ledger-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .ledger-meta {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .ledger-value {
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .ledger-value.plus { color: var(--text-primary); }
+        .ledger-value.minus { color: var(--accent-burn); }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 2rem 0;
+            font-size: 0.875rem;
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .history-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-muted);
+            border-radius: var(--radius-lg);
+            padding: 1rem;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-muted);
+            padding-bottom: 0.5rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .history-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+            text-align: center;
+        }
+
+        .history-metric {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .history-metric-val {
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .history-metric-lbl {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: var(--bg-surface);
+            border-top: 1px solid var(--border-muted);
+            display: flex;
+            justify-content: space-around;
+            padding: 0.75rem 0;
+            z-index: 100;
+        }
+
+        .nav-item {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.25rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 50%;
+        }
+
+        .nav-item.active {
+            color: var(--accent-primary);
+        }
+
+        .nav-icon {
+            width: 22px;
+            height: 22px;
+            fill: currentColor;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-container">
+            <div class="logo">COREENGINE<span>FIT</span></div>
+            <button class="btn btn-outline" style="padding: 0.4rem 0.75rem; font-size: 0.75rem; width: auto;" id="btn-config-target">
+                Target: <span id="header-target-val">2000</span>
+            </button>
+        </div>
+    </header>
+
+    <main>
+        <section id="view-tracker" class="view-panel active">
+            
+            <div class="card">
+                <div class="card-title">Net Daily Balance</div>
+                <div class="net-cal-grid">
+                    <div>
+                        <div class="cal-huge" id="net-calories-display">0</div>
+                        <div class="cal-sub">net kcal / <span id="target-calories-display">2000</span> target</div>
+                    </div>
+                    <div class="mini-stat-row">
+                        <div>
+                            <div class="mini-stat-val" id="total-intake-display">0</div>
+                            <div class="cal-sub">In</div>
+                        </div>
+                        <div>
+                            <div class="mini-stat-val" id="total-burned-display" style="color: var(--accent-burn);">0</div>
+                            <div class="cal-sub">Burned</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Macronutrient Split Distribution</div>
+                <div class="macro-compound-bar">
+                    <div id="bar-protein" class="macro-segment protein" style="width: 0%"></div>
+                    <div id="bar-carbs" class="macro-segment carbs" style="width: 0%"></div>
+                    <div id="bar-fat" class="macro-segment fat" style="width: 0%"></div>
+                </div>
+                <div class="macro-legend">
+                    <div class="legend-item">
+                        <div class="legend-label"><span class="legend-dot" style="background-color: var(--accent-protein);"></span>Protein</div>
+                        <div class="mini-stat-val" id="lbl-protein">0g</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-label"><span class="legend-dot" style="background-color: var(--accent-carbs);"></span>Carbs</div>
+                        <div class="mini-stat-val" id="lbl-carbs">0g</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-label"><span class="legend-dot" style="background-color: var(--accent-fat);"></span>Fat</div>
+                        <div class="mini-stat-val" id="lbl-fat">0g</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Log Activity or Nutrition</div>
+                
+                <div class="input-group">
+                    <label for="input-query">Smart Natural Language / Quick Search</label>
+                    <input type="text" id="input-query" placeholder="e.g., '1 apple', 'running 30 min', 'chicken rice'">
+                </div>
+
+                <div class="row-2">
+                    <button class="btn btn-accent" id="btn-smart-estimate">
+                        <span class="spinner"></span>
+                        <span class="btn-text">⚡ Auto Estimate</span>
+                    </button>
+                    <button class="btn btn-outline" id="btn-manual-toggle">Manual Entry</button>
+                </div>
+
+                <div id="manual-form-container" style="display: none; margin-top: 1.25rem; border-top: 1px solid var(--border-muted); padding-top: 1.25rem;">
+                    <div class="row-2" style="margin-bottom: 1rem;">
+                        <div class="input-group">
+                            <label>Type</label>
+                            <select id="manual-type">
+                                <option value="intake">Intake (Food)</option>
+                                <option value="burned">Burned (Exercise)</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>Description</label>
+                            <input type="text" id="manual-desc" placeholder="e.g., Protein Shake">
+                        </div>
+                    </div>
+                    <div class="row-2" style="margin-bottom: 1rem;">
+                        <div class="input-group">
+                            <label>Calories (kcal)</label>
+                            <input type="number" id="manual-cals" placeholder="250" min="0">
+                        </div>
+                        <div class="input-group">
+                            <label>Protein (g)</label>
+                            <input type="number" id="manual-protein" value="0" min="0">
+                        </div>
+                    </div>
+                    <div class="row-2" style="margin-bottom: 1.25rem;">
+                        <div class="input-group">
+                            <label>Carbs (g)</label>
+                            <input type="number" id="manual-carbs" value="0" min="0">
+                        </div>
+                        <div class="input-group">
+                            <label>Fat (g)</label>
+                            <input type="number" id="manual-fat" value="0" min="0">
+                        </div>
+                    </div>
+                    <button class="btn btn-accent" id="btn-manual-submit">Add Entry</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span>Daily Ledger Log</span>
+                    <span id="ledger-count-badge" style="font-size: 0.75rem; background-color: var(--bg-card); padding: 0.15rem 0.5rem; border-radius: 10px;">0 entries</span>
+                </div>
+                <div class="ledger-list" id="ledger-container"></div>
+                <button class="btn btn-outline" style="margin-top: 1.25rem; border-color: #ef4444; color: #ef4444;" id="btn-archive-day">
+                    Finalize & Archive Day
+                </button>
+            </div>
+        </section>
+
+        <section id="view-archive" class="view-panel">
+            <div class="card-title" style="margin-bottom: 1rem;">Aggregated Historical Archives</div>
+            <div class="history-list" id="history-container"></div>
+        </section>
+    </main>
+
+    <nav class="bottom-nav">
+        <button class="nav-item active" data-target="view-tracker">
+            <svg class="nav-icon" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-6 14h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+            Tracker
+        </button>
+        <button class="nav-item" data-target="view-archive">
+            <svg class="nav-icon" viewBox="0 0 24 24"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
+            History
+        </button>
+    </nav>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+// Register Service Worker for true offline phone installation
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(err => console.log('SW scope failed:', err));
+}
+            const STORAGE_KEY = 'CORE_ENGINE_FIT_STATE_v4';
+            
+            // --- SYSTEM STATE DATA ---
+            let state = {
+                targetCalories: 2000,
+                currentView: 'view-tracker',
+                ledger: [],
+                history: []
+            };
+
+            // Load saved initialization parameters safely
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (stored) {
+                    const parsed = JSON.parse(stored);
+                    if (parsed && typeof parsed === 'object') {
+                        state = { ...state, ...parsed };
+                    }
+                }
+            } catch (e) {
+                console.warn("Storage reading fallback initiated.");
+            }
+
+            if (!Array.isArray(state.ledger)) state.ledger = [];
+            if (!Array.isArray(state.history)) state.history = [];
+
+            // --- INSTANT SPEED ENGINE DICTIONARIES ---
+            const MET_RULES = {
+                run: { label: 'Running', kcal: 11.5 },
+                jog: { label: 'Jogging', kcal: 8.5 },
+                walk: { label: 'Walking', kcal: 4.0 },
+                lift: { label: 'Weight Lifting', kcal: 5.5 },
+                workout: { label: 'Gym Workout', kcal: 6.0 },
+                cycle: { label: 'Cycling', kcal: 7.5 },
+                swim: { label: 'Swimming', kcal: 9.5 }
+            };
+
+            const FOOD_FALLBACKS = {
+                apple: { cals: 95, p: 0, c: 25, f: 0 },
+                banana: { cals: 105, p: 1, c: 27, f: 0 },
+                chicken: { cals: 165, p: 31, c: 0, f: 3 },
+                egg: { cals: 70, p: 6, c: 0, f: 5 },
+                rice: { cals: 205, p: 4, c: 45, f: 0 },
+                chocolate: { cals: 230, p: 3, c: 25, f: 13 },
+                milk: { cals: 120, p: 8, c: 12, f: 5 },
+                avocado: { cals: 160, p: 2, c: 9, f: 15 },
+                protein: { cals: 140, p: 24, c: 3, f: 2 },
+                shake: { cals: 200, p: 20, c: 10, f: 3 },
+                beef: { cals: 250, p: 26, c: 0, f: 15 },
+                salad: { cals: 120, p: 2, c: 10, f: 8 },
+                oats: { cals: 150, p: 5, c: 27, f: 3 },
+                bread: { cals: 80, p: 3, c: 15, f: 1 }
+            };
+
+            // --- OBJECT SELECTORS DEFINED ---
+            const elements = {
+                netCals: document.getElementById('net-calories-display'),
+                targetCals: document.getElementById('target-calories-display'),
+                totalIn: document.getElementById('total-intake-display'),
+                totalOut: document.getElementById('total-burned-display'),
+                barP: document.getElementById('bar-protein'),
+                barC: document.getElementById('bar-carbs'),
+                barF: document.getElementById('bar-fat'),
+                lblP: document.getElementById('lbl-protein'),
+                lblC: document.getElementById('lbl-carbs'),
+                lblF: document.getElementById('lbl-fat'),
+                headerTarget: document.getElementById('header-target-val'),
+                ledgerContainer: document.getElementById('ledger-container'),
+                badge: document.getElementById('ledger-count-badge'),
+                historyContainer: document.getElementById('history-container'),
+                queryInput: document.getElementById('input-query'),
+                btnSmart: document.getElementById('btn-smart-estimate'),
+                btnToggle: document.getElementById('btn-manual-toggle'),
+                formContainer: document.getElementById('manual-form-container'),
+                btnSubmit: document.getElementById('btn-manual-submit'),
+                btnArchive: document.getElementById('btn-archive-day'),
+                btnConfig: document.getElementById('btn-config-target'),
+                navItems: document.querySelectorAll('.nav-item'),
+                panels: document.querySelectorAll('.view-panel'),
+                mType: document.getElementById('manual-type'),
+                mDesc: document.getElementById('manual-desc'),
+                mCals: document.getElementById('manual-cals'),
+                mP: document.getElementById('manual-protein'),
+                mC: document.getElementById('manual-carbs'),
+                mF: document.getElementById('manual-fat')
+            };
+
+            // --- CRITICAL PERSISTENCE RE-RENDER ENGINE ---
+            function saveAndRefresh() {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                renderUI();
+            }
+
+            // --- INSTANT SUB-MILLISECOND LOCAL ENRICHMENT ---
+            async function resolveInputInstant(str) {
+                const query = str.toLowerCase().trim();
+                if (!query) return null;
+
+                // Match Exercises First (0ms)
+                for (const [key, rule] of Object.entries(MET_RULES)) {
+                    if (query.includes(key)) {
+                        const match = query.match(/(\d+)/);
+                        const mins = match ? parseInt(match[0], 10) : 30;
+                        return {
+                            description: `${rule.label} (${mins}m)`,
+                            calories: Math.round(rule.kcal * mins),
+                            protein: 0, carbs: 0, fat: 0, type: 'burned'
+                        };
+                    }
+                }
+
+                // Match Food Cache Matrices (0ms)
+                for (const [key, item] of Object.entries(FOOD_FALLBACKS)) {
+                    if (query.includes(key)) {
+                        return { 
+                            description: key.charAt(0).toUpperCase() + key.slice(1), 
+                            calories: item.cals, protein: item.p, carbs: item.c, fat: item.f, type: 'intake' 
+                        };
+                    }
+                }
+
+                // Ultra Fast 150ms Network Check Drop Out
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 150);
+
+                try {
+                    const res = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=1`, { signal: controller.signal });
+                    clearTimeout(timeout);
+                    const data = await res.json();
+                    
+                    if (data?.products?.length > 0) {
+                        const prod = data.products[0];
+                        const nut = prod.nutriments;
+                        const cals = nut['energy-kcal_serving'] || nut['energy-kcal_100g'];
+                        if (cals) {
+                            return {
+                                description: prod.product_name || str,
+                                calories: Math.round(parseFloat(cals)),
+                                protein: Math.round(parseFloat(nut['proteins_100g'] || 0)),
+                                carbs: Math.round(parseFloat(nut['carbohydrates_100g'] || 0)),
+                                fat: Math.round(parseFloat(nut['fat_100g'] || 0)),
+                                type: 'intake'
+                            };
+                        }
+                    }
+                } catch(e) {}
+
+                // Default Generative Math Fallback
+                return { 
+                    description: str.charAt(0).toUpperCase() + str.slice(1), 
+                    calories: 130, protein: 5, carbs: 18, fat: 3, type: 'intake' 
+                };
+            }
+
+            // --- RENDER EXECUTION ---
+            function renderUI() {
+                let tIn = 0, tOut = 0, p = 0, c = 0, f = 0;
+
+                state.ledger.forEach(item => {
+                    if (item.type === 'intake') {
+                        tIn += Number(item.calories || 0);
+                        p += Number(item.protein || 0);
+                        c += Number(item.carbs || 0);
+                        f += Number(item.fat || 0);
+                    } else {
+                        tOut += Number(item.calories || 0);
+                    }
+                });
+
+                if (elements.netCals) elements.netCals.textContent = tIn - tOut;
+                if (elements.targetCals) elements.targetCals.textContent = state.targetCalories;
+                if (elements.headerTarget) elements.headerTarget.textContent = state.targetCalories;
+                if (elements.tIn) elements.tIn.textContent = tIn;
+                if (elements.tOut) elements.tOut.textContent = tOut;
+                if (elements.lblP) elements.lblP.textContent = `${p}g`;
+                if (elements.lblC) elements.lblC.textContent = `${c}g`;
+                if (elements.lblF) elements.lblF.textContent = `${f}g`;
+
+                const totalMacros = p + c + f;
+                if (totalMacros > 0) {
+                    if (elements.barP) elements.barP.style.width = `${(p / totalMacros) * 100}%`;
+                    if (elements.barC) elements.barC.style.width = `${(c / totalMacros) * 100}%`;
+                    if (elements.barF) elements.barF.style.width = `${(f / totalMacros) * 100}%`;
+                } else {
+                    if (elements.barP) elements.barP.style.width = '0%';
+                    if (elements.barC) elements.barC.style.width = '0%';
+                    if (elements.barF) elements.barF.style.width = '0%';
+                }
+
+                if (elements.ledgerContainer) {
+                    elements.ledgerContainer.innerHTML = '';
+                    if (elements.badge) elements.badge.textContent = `${state.ledger.length} entries`;
+
+                    if (state.ledger.length === 0) {
+                        elements.ledgerContainer.innerHTML = '<div class="empty-state">No items tracked for today.</div>';
+                    } else {
+                        const frag = document.createDocumentFragment();
+                        state.ledger.forEach((item, index) => {
+                            const div = document.createElement('div');
+                            div.className = 'ledger-item';
+                            const isIntake = item.type === 'intake';
+                            
+                            div.innerHTML = `
+                                <div class="ledger-info">
+                                    <span class="ledger-title">${item.description}</span>
+                                    <span class="ledger-meta">${isIntake ? `P: ${item.protein}g C: ${item.carbs}g F: ${item.fat}g` : 'Workout activity'}</span>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <span class="ledger-value ${isIntake ? 'plus' : 'minus'}">${isIntake ? '+' : '-'}${item.calories} kcal</span>
+                                    <button class="btn btn-outline btn-del" data-id="${index}" style="padding: 0.2rem 0.5rem; width: auto; font-size: 0.75rem; border: none; color: var(--text-muted)">✕</button>
+                                </div>
+                            `;
+                            frag.appendChild(div);
+                        });
+                        elements.ledgerContainer.appendChild(frag);
+                    }
+                }
+
+                if (elements.historyContainer) {
+                    elements.historyContainer.innerHTML = '';
+                    if (state.history.length === 0) {
+                        elements.historyContainer.innerHTML = '<div class="empty-state">No archived history records found.</div>';
+                    } else {
+                        const histFrag = document.createDocumentFragment();
+                        state.history.forEach(day => {
+                            const div = document.createElement('div');
+                            div.className = 'history-card';
+                            div.innerHTML = `
+                                <div class="history-header"><span>${day.date}</span><span>Target: ${day.target} kcal</span></div>
+                                <div class="history-grid">
+                                    <div class="history-metric"><span class="history-metric-val">${day.net}</span><span class="history-metric-lbl">Net</span></div>
+                                    <div class="history-metric"><span class="history-metric-val">${day.p}g</span><span class="history-metric-lbl">Prot</span></div>
+                                    <div class="history-metric"><span class="history-metric-val">${day.c}g</span><span class="history-metric-lbl">Carb</span></div>
+                                    <div class="history-metric"><span class="history-metric-val">${day.f}g</span><span class="history-metric-lbl">Fat</span></div>
+                                </div>
+                            `;
+                            histFrag.appendChild(div);
+                        });
+                        elements.historyContainer.appendChild(histFrag);
+                    }
+                }
+
+                elements.panels.forEach(p => p.classList.toggle('active', p.id === state.currentView));
+                elements.navItems.forEach(n => n.classList.toggle('active', n.getAttribute('data-target') === state.currentView));
+            }
+
+            // --- BINDING EVENTS CONFIGURATION ---
+            elements.navItems.forEach(btn => {
+                btn.addEventListener('click', () => { 
+                    state.currentView = btn.getAttribute('data-target'); 
+                    saveAndRefresh();
+                });
+            });
+
+            if (elements.btnConfig) {
+                elements.btnConfig.addEventListener('click', () => {
+                    const res = prompt("Modify Daily Baseline Target Calories:", state.targetCalories);
+                    const parsed = parseInt(res, 10);
+                    if (!isNaN(parsed) && parsed > 0) {
+                        state.targetCalories = parsed;
+                        saveAndRefresh();
+                    }
+                });
+            }
+
+            if (elements.btnToggle && elements.formContainer) {
+                elements.btnToggle.addEventListener('click', () => {
+                    const closed = elements.formContainer.style.display === 'none';
+                    elements.formContainer.style.display = closed ? 'block' : 'none';
+                    elements.btnToggle.textContent = closed ? "Hide Menu" : "Manual Entry";
+                });
+            }
+
+            if (elements.btnSubmit) {
+                elements.btnSubmit.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const cals = Math.abs(parseInt(elements.mCals.value, 10)) || 0;
+                    const type = elements.mType.value;
+
+                    const payload = {
+                        description: elements.mDesc.value.trim() || "Manual Logging",
+                        calories: cals,
+                        type: type,
+                        protein: type === 'intake' ? (Math.abs(parseInt(elements.mP.value, 10)) || 0) : 0,
+                        carbs: type === 'intake' ? (Math.abs(parseInt(elements.mC.value, 10)) || 0) : 0,
+                        fat: type === 'intake' ? (Math.abs(parseInt(elements.mF.value, 10)) || 0) : 0
+                    };
+
+                    state.ledger.push(payload);
+
+                    elements.mDesc.value = '';
+                    elements.mCals.value = '';
+                    elements.mP.value = '0';
+                    elements.mC.value = '0';
+                    elements.mF.value = '0';
+                    elements.formContainer.style.display = 'none';
+                    elements.btnToggle.textContent = "Manual Entry";
+                    saveAndRefresh();
+                });
+            }
+
+            if (elements.btnSmart) {
+                elements.btnSmart.addEventListener('click', async () => {
+                    const query = elements.queryInput.value.trim();
+                    if (!query) return;
+
+                    elements.btnSmart.classList.add('loading');
+                    elements.btnSmart.setAttribute('disabled', 'true');
+
+                    const output = await resolveInputInstant(query);
+                    if (output) {
+                        state.ledger.push(output);
+                        elements.queryInput.value = '';
+                    }
+
+                    elements.btnSmart.classList.remove('loading');
+                    elements.btnSmart.removeAttribute('disabled');
+                    saveAndRefresh();
+                });
+            }
+
+            if (elements.queryInput) {
+                elements.queryInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') elements.btnSmart.click();
+                });
+            }
+
+            if (elements.ledgerContainer) {
+                elements.ledgerContainer.addEventListener('click', (e) => {
+                    const delBtn = e.target.closest('.btn-del');
+                    if (delBtn) {
+                        const targetIdx = parseInt(delBtn.getAttribute('data-id'), 10);
+                        state.ledger.splice(targetIdx, 1);
+                        saveAndRefresh();
+                    }
+                });
+            }
+
+            if (elements.btnArchive) {
+                elements.btnArchive.addEventListener('click', () => {
+                    if (state.ledger.length === 0) return alert("Add active tracking entries first!");
+                    if (!confirm("Finalize metrics and archive today?")) return;
+
+                    let tIn = 0, tOut = 0, p = 0, c = 0, f = 0;
+                    state.ledger.forEach(i => {
+                        if (i.type === 'intake') { tIn += i.calories; p += i.protein; c += i.carbs; f += i.fat; }
+                        else { tOut += i.calories; }
+                    });
+
+                    state.history.push({
+                        date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+                        target: state.targetCalories,
+                        net: tIn - tOut, p, c, f
+                    });
+
+                    state.ledger = [];
+                    state.currentView = 'view-archive';
+                    saveAndRefresh();
+                });
+            }
+
+            // Fire UI Paint
+            renderUI();
+        });
+    </script>
+</body>
+</html>
